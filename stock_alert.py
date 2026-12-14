@@ -15,11 +15,13 @@ SENDER_EMAIL = os.environ["SENDER_EMAIL"]
 SENDER_APP_PASSWORD = os.environ["SENDER_APP_PASSWORD"]
 RECIPIENT_EMAIL = os.environ["RECIPIENT_EMAIL"]
 
-API_URL = (
-    f"https://www.bestbuy.ca/ecomm-api/availability/products"
-    f"?accept=application/vnd.bestbuy.standardproduct.v1+json"
-    f"&accept-language=en-CA&skus={SKU}"
-)
+API_URL = "https://www.bestbuy.ca/ecomm-api/availability/products"
+
+PARAMS = {
+    "accept": "application/vnd.bestbuy.simpleproduct.v1+json",
+    "accept-language": "en-CA",
+    "skus": SKU,
+}
 
 HEADERS = {
     "User-Agent": (
@@ -28,12 +30,16 @@ HEADERS = {
         "Chrome/125.0.0.0 Safari/537.36"
     ),
     "Accept": "application/json",
+    "Accept-Language": "en-CA,en;q=0.9",
+    "Referer": PRODUCT_URL,
 }
 
 
 def check_availability():
-    response = requests.get(API_URL, headers=HEADERS, timeout=15)
-    response.raise_for_status()
+    response = requests.get(API_URL, params=PARAMS, headers=HEADERS, timeout=15)
+    if not response.ok:
+        print(f"HTTP {response.status_code}: {response.text[:300]}")
+        response.raise_for_status()
     data = json.loads(response.content.decode("utf-8-sig"))
     shipping = data["availabilities"][0]["shipping"]
     return shipping.get("purchasable", False), shipping.get("status", "Unknown")
